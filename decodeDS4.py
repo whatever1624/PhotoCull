@@ -10,7 +10,7 @@ def get_xLeftStick(hidReport):
     return 2 * hidReport[1] / 255 - 1
 
 def get_yLeftStick(hidReport):
-    """Get left stick y position (0-1), 0 is up"""
+    """Get left stick y position (-1-1), 0 is up"""
     return 2 * hidReport[2] / 255 - 1
 
 def get_xRightStick(hidReport):

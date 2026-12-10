@@ -4,8 +4,8 @@ Move RAW photos to a subfolder if they don't have a matching reference photo
 import os
 
 ### File and Folder Settings ###
-refPhotoFolder: str = '/Users/willow/Pictures/Olympus E-M1 III/0 - Backup for SD Card Culling'
-rawPhotoFolder: str = '/Users/willow/Pictures/Olympus E-M1 III/0 - Backup for SD Card Culling/RAW (All)'
+refPhotoFolder: str = '/Users/willow/Pictures/Olympus E-M1 III/2026-09-22 Joiners Gig Favs/Red Sun Atacama'
+rawPhotoFolder: str = '/Users/willow/Pictures/Olympus E-M1 III/2026-09-22 Joiners Gig Favs/Red Sun Atacama/RAW'
 refFileExt = '.jpg'
 rawFileExt = '.orf'
 deleteFolderName: str = "RAW DELETE"

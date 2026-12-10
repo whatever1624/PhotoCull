@@ -4,13 +4,27 @@ import time
 import tkinter
 import decodeDS4
 from PIL import ExifTags, Image, ImageOps, ImageTk
+from pillow_heif import register_heif_opener
+register_heif_opener()
+
+# TODO: - Read settings from a separate .txt file
+#       - Spin all photo operations out to a separate python file
+#       - Sort by EXIF timestamp instead of file name
+#       - EXIF rotate 90 deg clockwise/counterclockwise
+#       - Merge toggle remember zoom/pan to a single control
+#       - Add favourites button (copy delete functionality)
+#       - Change "show deleted" to "auto advance" (and make it also advance on favourites mark)
+#       - Identify and repeat the file moves for all files with the same name prefix (same name minus the extension)
+#       - Change zoom/pan logic to crop the photo to the zoomed-in region, then resize this cropped photo
+#           Should be able to zoom in much more to pixel level maybe
+#           Could use different quality levels to speed up the zoom/pan, particularly for zoomed-out panning
+#       - Package as an executable (see https://docs.astral.sh/uv/guides/scripts/ or https://docs.astral.sh/uv/guides/package/)
 
 ### File and Folder Settings ###
 startPhotoName: str = ".JPG"
-photoFolder: str = '/Users/willow/Pictures/Olympus E-M1 III/0 - Backup for SD Card Culling'
-photoFileExts: list[str] = ['.jpg', '.png', '.orf', '.raf']
+photoFolder: str = '/Users/willow/Pictures/Photo Ingest'
+photoFileExts: list[str] = ['.jpg', 'heic']
 deleteFolderName: str = "PHOTOCULL DELETE"
-# TODO: Sort options (name, EXIF time)
 
 ### Control Settings ###
 ds4VendorID: int = 0x054c
@@ -96,6 +110,8 @@ try:
     print(f"Start photo index: {index}{' (Deleted)' if BShowDeleted else ''}")
 except ValueError:
     index = 0
+    if photoPaths[index].startswith(deleteFolder):
+        BShowDeleted = True
     print(f"Start photo not found, starting from index 0 as fallback")
 
 # Set up the GUI
