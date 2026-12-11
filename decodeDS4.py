@@ -4,7 +4,6 @@ Referenced from https://www.psdevwiki.com/ps4/DS4-USB#Report_Structure
 
 hidReport is the list of numbers (0 to 255) returned by reading the HID device
 """
-
 def get_xLeftStick(hidReport):
     """Get left stick x position (-1-1), 0 is left"""
     return 2 * hidReport[1] / 255 - 1
@@ -38,7 +37,7 @@ def get_buttonSquare(hidReport):
     return int(f"{hidReport[5]:08b}"[3])
 
 def get_directionDPad(hidReport):
-    """Get D-Pad input direction (N, NE, E, SE, S, SW, W, NW, and - for unpressed)"""
+    """Get D-pad input direction (N, NE, E, SE, S, SW, W, NW, and - for unpressed)"""
     match f"{hidReport[5]:08b}"[4:]:
         case "0000":
             return "N"
