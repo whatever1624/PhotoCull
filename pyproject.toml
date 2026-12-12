@@ -1,12 +1,11 @@
 [project]
 name = "photocull"
 version = "0.1.0"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     "configparser>=7.3.0",
     "exif>=1.6.1",
     "hidapi==0.16.0",
-    "numpy>=2.5.5",
     "pillow>=12.3.0",
     "pillow-heif==1.9.0",
     "plum-dispatch>=2.10.1",

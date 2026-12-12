@@ -1,5 +1,17 @@
+# /// script
+# requires-python = ">=3.15"
+# dependencies = [
+#     "configparser>=7.3.0",
+#     "exif>=1.6.1",
+#     "hidapi==0.16.0",
+#     "pillow>=12.3.0",
+#     "pillow-heif==1.9.0",
+#     "plum-dispatch>=2.10.1",
+# ]
+# ///
 """
 Main PhotoCull script
+Dependencies declared above (copied from pyproject.toml)
 """
 # Python standard libraries
 import os
@@ -161,8 +173,8 @@ controlsTextList = [
     ["Zoom in:", "R2"],
     ["Zoom out:", "L2"],
     ["Pan:", "Left joystick"],
-    ["Rotate ↷:", "R1"],
-    ["Rotate ↶:",  "L1"],
+    ["Rotate ↻:", "R1"],
+    ["Rotate ↺:",  "L1"],
     ["Toggle cull:", "x"],
     ["Toggle favourite:", "○"],
     [utils.convertCaps("Toggle keep zoom/pan:", BKeepZoomPan), "□"],
@@ -259,6 +271,11 @@ try:
                 rZoomTarget = 0
                 xFocusTarget = photo.wOriginal / 2
                 yFocusTarget = photo.hOriginal / 2
+            # Update control text for sort status
+            controlsTextList[indexCull][0] = utils.convertCaps(controlsTextList[indexCull][0],
+                                                               utils.isCull(photoPaths[index], cullFolder))
+            controlsTextList[indexFav][0] = utils.convertCaps(controlsTextList[indexFav][0],
+                                                              utils.isFav(photoPaths[index], favsFolder))
 
         # ------------------------------------------------------------------------------------------------------------ #
 
@@ -308,6 +325,8 @@ try:
                 # Update controls text
                 controlsTextList[indexCull][0] = utils.convertCaps(controlsTextList[indexCull][0],
                                                                    utils.isCull(photoPaths[index], cullFolder))
+                controlsTextList[indexFav][0] = utils.convertCaps(controlsTextList[indexFav][0],
+                                                                  utils.isFav(photoPaths[index], favsFolder))
                 # Flag to redraw GUI
                 BUpdateText = True
                 BUpdateSort = True
@@ -323,6 +342,8 @@ try:
             if not BPressedFav:
                 utils.toggleFavStatus(index, photoPaths, auxFilePaths, photosFolder, favsFolder)
                 # Update controls text
+                controlsTextList[indexCull][0] = utils.convertCaps(controlsTextList[indexCull][0],
+                                                                   utils.isCull(photoPaths[index], cullFolder))
                 controlsTextList[indexFav][0] = utils.convertCaps(controlsTextList[indexFav][0],
                                                                   utils.isFav(photoPaths[index], favsFolder))
                 # Flag to redraw GUI
@@ -457,5 +478,3 @@ try:
 
 except tkinter.TclError as e:
     print("GUI closed")
-
-    raise e
