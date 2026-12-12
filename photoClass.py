@@ -15,6 +15,9 @@ register_heif_opener()
 # Project python modules
 import utils
 
+# High-quality resampling filter
+RESAMPLE_HQ = Image.Resampling.MKS2021
+
 
 def getExifDictPillow(photoPath):
     """Get exif dictionary using pillow"""
@@ -61,13 +64,8 @@ class Photo:
     def __init__(self, index, photoPaths):
         """Initialise photo"""
         if index is None or photoPaths is None:
-            self.original = None
-            self.name = ""
-            self.wOriginal = 1
-            self.hOriginal = 1
-            self.rAspectOriginal = 1
-            self.photoExifDict = {}
-            self.infoTextList = []
+            # Dummy object
+            pass
         else:
             # Load photo
             self.original = ImageOps.exif_transpose(Image.open(photoPaths[index]))
@@ -79,6 +77,13 @@ class Photo:
             self.wOriginal = self.original.width
             self.hOriginal = self.original.height
             self.rAspectOriginal = self.wOriginal / self.hOriginal
+
+            # Create LODs (resize original photo to lower resolutions to improve speed when zoomed out)
+            rLODs = [0.3, 0.6]
+            self.LODs = []
+            for i, r in enumerate(sorted(rLODs)):
+                size = (round(self.wOriginal * r), round(self.hOriginal * r))
+                self.LODs.append([self.original.resize(size, resample=RESAMPLE_HQ), r])
 
             # Read exif data to a dictionary
             self.photoExifDict = getExifDictPillow(photoPaths[index])
@@ -107,11 +112,18 @@ class Photo:
                 ["Focal length:", f"{float(self.photoExifDict['FocalLength']):.0f} mm"],
             ]
 
-            # TODO: Get resized photos at 1/2 and double resolution, to speed up zoom and improve positioning
-
     def getTkPhoto(self, rZoom, xFocus, yFocus, wPhotoPanel, hPhotoPanel):
-        """Crop original photo to the displayed region, resize for zoom, crop to photo panel, then convert for tk"""
-        # Calculate (original) coordinates of the displayed region, and their rounded-out values
+        """Transform (translate and crop) photo to the displayed region, then convert for Tk compatibility"""
+        # Get appropriate reference photo - low-res if zoomed out, original otherwise
+        for photo, r in self.LODs:
+            if rZoom <= r:
+                rRef = r
+                break
+        else:
+            photo = self.original
+            rRef = 1
+
+        # Calculate (original) coordinates of the displayed region
         wZoomedHalf = wPhotoPanel / rZoom / 2
         hZoomedHalf = hPhotoPanel / rZoom / 2
         xDisplayedLeft = max(xFocus - wZoomedHalf, 0)
@@ -124,20 +136,25 @@ class Photo:
         yDisplayedBottomRounded = math.ceil(yDisplayedBottom)
 
         # Crop to displayed region
-        photo = self.original.crop((xDisplayedLeftRounded, yDisplayedTopRounded,
-                                    xDisplayedRightRounded, yDisplayedBottomRounded))
+        photo = photo.crop((xDisplayedLeftRounded * rRef, yDisplayedTopRounded * rRef,
+                            xDisplayedRightRounded * rRef, yDisplayedBottomRounded * rRef))
 
-        # Resize for zoom ratio - use NEAREST if individual pixels can be resolved, otherwise highest quality
+        # Resize for zoom ratio - use NEAREST if individual pixels can be resolved, otherwise high quality resample
         wResize = round((xDisplayedRightRounded - xDisplayedLeftRounded) * rZoom)
         hResize = round((yDisplayedBottomRounded - yDisplayedTopRounded) * rZoom)
-        resample = Image.Resampling.MKS2021 if rZoom < 2 else Image.Resampling.NEAREST
-        photo = photo.resize((wResize, hResize), resample=resample)
+        photo = photo.resize((wResize, hResize), resample=RESAMPLE_HQ if rZoom < 2 else Image.Resampling.NEAREST)
 
-        # Crop to photo panel dimensions, centred around the focus coordinates
-        xPanelLeft = round((xDisplayedLeft - xDisplayedLeftRounded) * rZoom)
-        yPanelTop = round((yDisplayedTop - yDisplayedTopRounded) * rZoom)
-        photo = photo.crop((xPanelLeft, yPanelTop,
-                            xPanelLeft + min(wResize, wPhotoPanel), yPanelTop + min(hResize, hPhotoPanel)))
+        # Transform displayed region to photo panel
+        # TODO: Want to do a single-step transform, but transform doesn't support high quality resampling filters yet
+        wPhoto = min(wResize, wPhotoPanel)
+        hPhoto = min(hResize, hPhotoPanel)
+        xOffset = (xDisplayedLeft - xDisplayedLeftRounded) * rZoom
+        yOffset = (yDisplayedTop - yDisplayedTopRounded) * rZoom
+        wDisplayed = xDisplayedRight - xDisplayedLeft
+        hDisplayed = yDisplayedBottom - yDisplayedTop
+        photo = photo.transform((wPhoto, hPhoto), Image.Transform.EXTENT,
+                                (xOffset, yOffset, xOffset + wDisplayed * rZoom, yOffset + hDisplayed * rZoom),
+                                resample=Image.Resampling.BICUBIC)
 
         # Return Tk-compatible image
         return ImageTk.PhotoImage(photo)

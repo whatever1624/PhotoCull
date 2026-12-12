@@ -135,8 +135,7 @@ window.update()
 photoPanel = tkinter.Canvas(window, bg=settings['backgroundColour'], highlightthickness=0)
 textPanel = tkinter.Label(window, text="", justify='left', anchor='n', font=('PT Mono', settings['infoFontSize']),
                           fg=settings['textColour'], bg=settings['backgroundColour'])
-sortPanel = tkinter.Label(window, text="", justify='left', anchor='n', font=('PT Sans', 0, 'bold'),
-                          fg=settings['textColour'], bg=settings['backgroundColour'])
+sortPanel = tkinter.Label(window, text="", fg=settings['textColour'], bg=settings['backgroundColour'])
 
 # GUI panel object IDs
 photoPanelImageID = photoPanel.create_image(0, 0)
