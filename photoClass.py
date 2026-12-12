@@ -79,11 +79,12 @@ class Photo:
             self.rAspectOriginal = self.wOriginal / self.hOriginal
 
             # Create LODs (resize original photo to lower resolutions to improve speed when zoomed out)
-            rLODs = [0.3, 0.6]
+            rLODs = [0.5]
             self.LODs = []
             for i, r in enumerate(sorted(rLODs)):
                 size = (round(self.wOriginal * r), round(self.hOriginal * r))
                 self.LODs.append([self.original.resize(size, resample=RESAMPLE_HQ), r])
+            # TODO: Do this asynchronously for more LODs? need to ensure any jobs are cancelled when the object is GC'd
 
             # Read exif data to a dictionary
             self.photoExifDict = getExifDictPillow(photoPaths[index])

@@ -99,7 +99,7 @@ BPressedFav = False
 BPressedAutoAdvance = False
 
 # Control variables
-prevIndex = -1
+BReloadPhoto = True
 rZoom = 1
 xFocus = -1
 yFocus = -1
@@ -170,6 +170,10 @@ controlsTextList = [
     ["", ""],
     ["Quit:", "T-pad click"],
 ]
+indexCull = 9
+indexFav = 10
+indexKeepZoomPan = 11
+indexAutoAdvance = 12
 
 # -------------------------------------------------------------------------------------------------------------------- #
 
@@ -199,9 +203,47 @@ try:
 
         # ------------------------------------------------------------------------------------------------------------ #
 
-        # New photo (also true if first loop iteration)
-        if index != prevIndex:
-            prevIndex = index
+        # Priority inputs
+        # Read controller report and pad to full length
+        try:
+            ds4Report = ds4.read(lenReport, tTimeoutms)
+            ds4Report = ds4Report + [0] * (lenReport - len(ds4Report))
+        except ValueError:
+            ds4Report = nullReport
+
+        # Get shared D-pad controller inputs
+        directionDPad = decodeDS4.get_directionDPad(ds4Report)
+
+        # Next/previous photo - D-pad right (E) / D-pad left (W)
+        if directionDPad in ('E', 'W'):
+            BForward = directionDPad == 'E'
+            index = utils.getNextIndex(index, BForward, BAutoAdvance, photoPaths, cullFolder)
+            # Update reload photo flag
+            BReloadPhoto = True
+
+        # Rotate CW/CCW - R1 / L1
+        BRotateCW = bool(decodeDS4.get_buttonR1(ds4Report))
+        BRotateCCW = bool(decodeDS4.get_buttonL1(ds4Report))
+        if (BRotateCW or BRotateCCW) and not (BRotateCW and BRotateCCW):
+            if not BPressedRotate:
+                rotatePhoto(photoPaths[index], BRotateCW)
+                # Update reload photo flag
+                BReloadPhoto = True
+                # Update GUI flags
+                BUpdateImage = True
+                BUpdateText = True
+                # Rotate focus coordinates to match new rotation
+                xFocusTarget = yFocusTarget if BRotateCW else photo.hOriginal - yFocusTarget
+                yFocusTarget = xFocusTarget if BRotateCW else photo.wOriginal - xFocusTarget
+            BPressedRotate = True
+        else:
+            BPressedRotate = False
+
+        # ------------------------------------------------------------------------------------------------------------ #
+
+        # Reload photo
+        if BReloadPhoto:
+            BReloadPhoto = False
             # Update GUI flags
             BUpdateImage = True
             BUpdateText = True
@@ -220,6 +262,7 @@ try:
 
         # ------------------------------------------------------------------------------------------------------------ #
 
+        # Non-priority inputs
         # Read controller report and pad to full length
         try:
             ds4Report = ds4.read(lenReport, tTimeoutms)
@@ -229,11 +272,6 @@ try:
 
         # Get shared D-pad controller inputs
         directionDPad = decodeDS4.get_directionDPad(ds4Report)
-
-        # Next/previous photo - D-pad right (E) / D-pad left (W)
-        if directionDPad in ('E', 'W'):
-            BForward = directionDPad == 'E'
-            index = utils.getNextIndex(index, BForward, BAutoAdvance, photoPaths, cullFolder)
 
         # Jump-zoom in/out - D-pad up (N) / D-pad down (S)
         if directionDPad in ('N', 'S'):
@@ -263,27 +301,15 @@ try:
                                    hPhotoPanel / 2 / rZoomTarget,
                                    photo.hOriginal - (hPhotoPanel / 2 / rZoomTarget))
 
-        # Rotate CW/CCW - R1 / L1
-        BRotateCW = bool(decodeDS4.get_buttonR1(ds4Report))
-        BRotateCCW = bool(decodeDS4.get_buttonL1(ds4Report))
-        if (BRotateCW or BRotateCCW) and not (BRotateCW and BRotateCCW):
-            if not BPressedRotate:
-                rotatePhoto(photoPaths[index], BRotateCW)
-                # Update GUI flags
-                BUpdateImage = True
-                BUpdateText = True
-                # Rotate focus coordinates to match new rotation
-                xFocusTarget = yFocusTarget if BRotateCW else photo.hOriginal - yFocusTarget
-                yFocusTarget = xFocusTarget if BRotateCW else photo.wOriginal - xFocusTarget
-            BPressedRotate = True
-        else:
-            BPressedRotate = False
-
         # Toggle cull photo (move to/from the cull folder) - X button
         if decodeDS4.get_buttonX(ds4Report):
             if not BPressedCull:
                 utils.toggleCullStatus(index, photoPaths, auxFilePaths, photosFolder, cullFolder)
+                # Update controls text
+                controlsTextList[indexCull][0] = utils.convertCaps(controlsTextList[indexCull][0],
+                                                                   utils.isCull(photoPaths[index], cullFolder))
                 # Flag to redraw GUI
+                BUpdateText = True
                 BUpdateSort = True
                 # Auto-advance to next photo
                 if BAutoAdvance:
@@ -296,7 +322,11 @@ try:
         if decodeDS4.get_buttonCirc(ds4Report):
             if not BPressedFav:
                 utils.toggleFavStatus(index, photoPaths, auxFilePaths, photosFolder, favsFolder)
+                # Update controls text
+                controlsTextList[indexFav][0] = utils.convertCaps(controlsTextList[indexFav][0],
+                                                                  utils.isFav(photoPaths[index], favsFolder))
                 # Flag to redraw GUI
+                BUpdateText = True
                 BUpdateSort = True
                 # Auto-advance to next photo
                 if BAutoAdvance:
@@ -310,7 +340,8 @@ try:
             if not BPressedKeepZoomPan:
                 BKeepZoomPan = not BKeepZoomPan
                 # Update controls text
-                controlsTextList[11][0] = utils.convertCaps(controlsTextList[11][0], BKeepZoomPan)
+                controlsTextList[indexKeepZoomPan][0] = utils.convertCaps(controlsTextList[indexKeepZoomPan][0],
+                                                                          BKeepZoomPan)
                 # Flag to redraw GUI
                 BUpdateText = True
             BPressedKeepZoomPan = True
@@ -322,7 +353,8 @@ try:
             if not BPressedAutoAdvance:
                 BAutoAdvance = not BAutoAdvance
                 # Update controls text
-                controlsTextList[12][0] = utils.convertCaps(controlsTextList[12][0], BAutoAdvance)
+                controlsTextList[indexAutoAdvance][0] = utils.convertCaps(controlsTextList[indexAutoAdvance][0],
+                                                                          BAutoAdvance)
                 # Flag to redraw GUI
                 BUpdateText = True
                 # Auto-advance on current photo if it is culled
