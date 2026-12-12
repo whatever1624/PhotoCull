@@ -484,7 +484,5 @@ try:
             dt = -tSleep + dtTarget
             tNext = t + dtTarget
 
-        print(f"{' ' * 20}{dt:.3f}")
-
 except tkinter.TclError as e:
     print("GUI closed")
