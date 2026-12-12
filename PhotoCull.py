@@ -158,6 +158,7 @@ wTextPanel = 0
 hTextPanel = 0
 wSortPanel = 0
 hSortPanel = 0
+rLOD = False
 
 # GUI flags
 BUpdateText = True
@@ -276,6 +277,13 @@ try:
                                                                utils.isCull(photoPaths[index], cullFolder))
             controlsTextList[indexFav][0] = utils.convertCaps(controlsTextList[indexFav][0],
                                                               utils.isFav(photoPaths[index], favsFolder))
+        else:
+            # Generate a new LOD for the photo each frame, until the LODs have all been generated
+            rLODNew = photo.calcLODsLazy()
+            # Update the photo if the LOD ratio is compatible with the zoom ratio, or once all LODs are generated
+            if rLOD < rZoom <= rLODNew or (rLOD > 0 and rLODNew == 0):
+                BUpdateImage = True
+            rLOD = rLODNew
 
         # ------------------------------------------------------------------------------------------------------------ #
 
@@ -475,6 +483,8 @@ try:
         else:
             dt = -tSleep + dtTarget
             tNext = t + dtTarget
+
+        print(f"{' ' * 20}{dt:.3f}")
 
 except tkinter.TclError as e:
     print("GUI closed")
